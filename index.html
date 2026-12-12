@@ -97,13 +97,31 @@
             <div>
               <div class="section-label">
                 <h2>4. 測驗題數</h2>
+                <span class="section-hint" id="count-range-hint">可自訂題數</span>
               </div>
-              <div class="segmented-group" id="count-selector" role="radiogroup" aria-label="測驗題數">
-                <button type="button" class="segment-btn" data-count="5">5 題</button>
-                <button type="button" class="segment-btn is-selected" data-count="10">10 題</button>
-                <button type="button" class="segment-btn" data-count="15">15 題</button>
-                <button type="button" class="segment-btn" data-count="20">20 題</button>
+              <div class="count-controls">
+                <div class="segmented-group" id="count-selector" role="radiogroup" aria-label="快速選擇測驗題數">
+                  <button type="button" class="segment-btn" data-count="5">5 題</button>
+                  <button type="button" class="segment-btn is-selected" data-count="10">10 題</button>
+                  <button type="button" class="segment-btn" data-count="15">15 題</button>
+                  <button type="button" class="segment-btn" data-count="20">20 題</button>
+                </div>
+                <label class="custom-count-box" for="custom-count-input">
+                  <span>自訂</span>
+                  <input
+                    type="number"
+                    id="custom-count-input"
+                    class="custom-count-input"
+                    min="1"
+                    step="1"
+                    inputmode="numeric"
+                    value="10"
+                    aria-label="自行輸入測驗題數"
+                  />
+                  <span>題</span>
+                </label>
               </div>
+              <p class="field-error" id="count-error" role="alert" style="margin-top:6px;"></p>
             </div>
           </div>
 

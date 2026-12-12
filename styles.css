@@ -424,9 +424,57 @@ button {
 /* Mode & Count Controls */
 .options-row {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: 1fr 1.25fr;
   gap: 20px;
   align-items: start;
+}
+
+.count-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.custom-count-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.custom-count-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(20, 102, 98, 0.14);
+  color: var(--ink-primary);
+}
+
+.custom-count-box.has-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(184, 58, 58, 0.12);
+}
+
+.custom-count-input {
+  width: 68px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  padding: 2px 0;
+}
+
+.custom-count-input:focus {
+  outline: none;
 }
 
 .segmented-group {

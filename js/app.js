@@ -171,11 +171,36 @@
       .join('');
   }
 
+  function syncCountPresetHighlight() {
+    $('count-selector').querySelectorAll('.segment-btn').forEach((b) => {
+      b.classList.toggle('is-selected', Number(b.dataset.count) === state.selectedCount);
+    });
+  }
+
   function updateStartSummary() {
     const cat = getCategoryInfo(state.selectedCategory);
+    const maxCount = window.QuizStorage.getMergedVocab(state.selectedCategory).length;
+    const customInput = $('custom-count-input');
+    const rangeHint = $('count-range-hint');
+    if (customInput) customInput.max = String(maxCount);
+    if (rangeHint) rangeHint.textContent = `可輸入 1–${maxCount} 題`;
+
+    // Re-validate custom count when switching category
+    if (customInput && state.selectedCount > maxCount) {
+      customInput.closest('.custom-count-box').classList.add('has-error');
+      $('count-error').textContent = `「${cat.label}」目前共有 ${maxCount} 字，請輸入 1 至 ${maxCount} 之間的題數。`;
+    } else if (customInput && state.selectedCount >= 1 && Number.isInteger(state.selectedCount)) {
+      customInput.closest('.custom-count-box').classList.remove('has-error');
+      $('count-error').textContent = '';
+    }
+
     const name = $('learner-name-input').value.trim() || '（尚未輸入姓名）';
+    const countText =
+      state.selectedCount >= 1 && state.selectedCount <= maxCount
+        ? `${state.selectedCount} 題`
+        : '請輸入有效題數';
     $('start-summary').innerHTML =
-      `應試者：<strong>${escapeHTML(name)}</strong> ・ 分類：<strong>${escapeHTML(cat.label)}</strong> ・ ${escapeHTML(MODE_LABELS[state.selectedMode])} ・ ${state.selectedCount} 題`;
+      `應試者：<strong>${escapeHTML(name)}</strong> ・ 分類：<strong>${escapeHTML(cat.label)}</strong> ・ ${escapeHTML(MODE_LABELS[state.selectedMode])} ・ <strong>${escapeHTML(countText)}</strong>`;
   }
 
   // ============================================================
@@ -199,6 +224,23 @@
 
     const catInfo = getCategoryInfo(state.selectedCategory);
     const pool = window.QuizStorage.getMergedVocab(state.selectedCategory);
+
+    if (!customWords) {
+      const customInput = $('custom-count-input');
+      const count = Number(customInput ? customInput.value.trim() : state.selectedCount);
+      if (!Number.isInteger(count) || count < 1 || count > pool.length) {
+        if (customInput) {
+          customInput.closest('.custom-count-box').classList.add('has-error');
+          customInput.focus();
+        }
+        $('count-error').textContent = `請輸入 1 至 ${pool.length} 之間的整數題數。`;
+        return;
+      }
+      state.selectedCount = count;
+      $('count-error').textContent = '';
+      if (customInput) customInput.closest('.custom-count-box').classList.remove('has-error');
+    }
+
     const sourceWords = customWords && customWords.length ? shuffle(customWords) : shuffle(pool).slice(0, Math.min(state.selectedCount, pool.length));
 
     const questions = sourceWords.map((item) => {
@@ -822,14 +864,42 @@
       updateStartSummary();
     });
 
-    // Question count selection
+    // Question count selection (presets + custom input)
     $('count-selector').addEventListener('click', (e) => {
       const btn = e.target.closest('.segment-btn');
       if (!btn) return;
-      state.selectedCount = Number(btn.dataset.count);
-      $('count-selector').querySelectorAll('.segment-btn').forEach((b) => {
-        b.classList.toggle('is-selected', b === btn);
-      });
+      const count = Number(btn.dataset.count);
+      state.selectedCount = count;
+      const customInput = $('custom-count-input');
+      if (customInput) {
+        customInput.value = String(count);
+        customInput.closest('.custom-count-box').classList.remove('has-error');
+      }
+      $('count-error').textContent = '';
+      syncCountPresetHighlight();
+      updateStartSummary();
+    });
+
+    $('custom-count-input').addEventListener('input', (e) => {
+      const box = e.target.closest('.custom-count-box');
+      const raw = e.target.value.trim();
+      const maxCount = window.QuizStorage.getMergedVocab(state.selectedCategory).length;
+      const parsed = Number(raw);
+
+      if (!raw || !Number.isInteger(parsed) || parsed < 1) {
+        state.selectedCount = 0;
+        box.classList.add('has-error');
+        $('count-error').textContent = '請輸入大於 0 的整數題數。';
+      } else if (parsed > maxCount) {
+        state.selectedCount = parsed;
+        box.classList.add('has-error');
+        $('count-error').textContent = `目前分類共有 ${maxCount} 字，請輸入 1 至 ${maxCount} 之間的題數。`;
+      } else {
+        state.selectedCount = parsed;
+        box.classList.remove('has-error');
+        $('count-error').textContent = '';
+      }
+      syncCountPresetHighlight();
       updateStartSummary();
     });
 

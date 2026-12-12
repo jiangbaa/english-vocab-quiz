@@ -18,15 +18,15 @@ window.VOCAB_CATEGORIES = [
     label: '國中',
     enLabel: 'Junior High',
     level: 'CEFR A2–B1',
-    description: '國中會考核心詞彙，涵蓋校園、旅遊與生活情境',
+    description: '教育部國中基礎 1200 核心詞彙與會考實用生活單字',
     accent: '#1E6B8A'
   },
   {
     id: 'senior',
     label: '高中',
     enLabel: 'Senior High',
-    level: 'CEFR B1–B2',
-    description: '高中學測與分科測驗高頻字彙，強化閱讀與表達',
+    level: 'Level 1–6',
+    description: '大考中心高中英文參考詞彙 7000 單字（學測・分科必備）',
     accent: '#8C5E2A'
   },
   {

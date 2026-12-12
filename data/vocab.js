@@ -9,8 +9,8 @@ window.VOCAB_CATEGORIES = [
     id: 'elementary',
     label: '國小',
     enLabel: 'Elementary',
-    level: 'CEFR A1',
-    description: '日常生活與基礎核心單字，建立英語初學語感',
+    level: 'CEFR A1–A2',
+    description: '日常生活核心單字與銜接 2000 基礎詞彙，建立紮實英語語感',
     accent: '#2B7A5B'
   },
   {

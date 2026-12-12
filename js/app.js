@@ -16,6 +16,7 @@
     selectedCount: 10,
     bankCategory: 'elementary',
     bankQuery: '',
+    bankLimit: 80,
     quiz: null, // active quiz session
     lastRecord: null,
     timerId: null
@@ -279,7 +280,7 @@
       promptWordEl.classList.remove('is-zh');
       promptMetaEl.innerHTML = `
         <span class="pos-tag">${escapeHTML(item.pos)}</span>
-        <span class="phonetic-text">${escapeHTML(item.phonetic)}</span>
+        ${item.phonetic ? `<span class="phonetic-text">${escapeHTML(item.phonetic)}</span>` : ''}
         <button type="button" class="speak-btn" id="prompt-speak-btn">🔊 發音</button>
       `;
       $('prompt-speak-btn').addEventListener('click', () => speakWord(item.word));
@@ -323,7 +324,7 @@
       promptWordEl.classList.add('is-zh');
       promptMetaEl.innerHTML = `
         <span class="pos-tag">${escapeHTML(item.pos)}</span>
-        <span class="phonetic-text">${escapeHTML(item.phonetic)}</span>
+        ${item.phonetic ? `<span class="phonetic-text">${escapeHTML(item.phonetic)}</span>` : ''}
         <button type="button" class="speak-btn" id="prompt-speak-btn">🔊 聽發音</button>
       `;
       $('prompt-speak-btn').addEventListener('click', () => speakWord(item.word));
@@ -332,12 +333,14 @@
       spellingForm.hidden = false;
       $('shortcut-tip').textContent = '輸入完整英文單字後按 Enter 送出';
 
-      const hintChars =
-        item.word[0] +
-        ' ' +
-        '_ '.repeat(Math.max(1, item.word.length - 2)).trim() +
-        (item.word.length > 1 ? ' ' + item.word[item.word.length - 1] : '');
-      $('spelling-hint').textContent = `提示（${item.word.length} 字母）：${hintChars}`;
+      const w = item.word;
+      let hintChars = '_';
+      if (w.length === 2) {
+        hintChars = `${w[0]} _`;
+      } else if (w.length >= 3) {
+        hintChars = `${w[0]} ${'_ '.repeat(w.length - 2).trim()} ${w[w.length - 1]}`;
+      }
+      $('spelling-hint').textContent = `提示（${w.length} 字元）：${hintChars}`;
       const input = $('spelling-input');
       input.value = '';
       input.disabled = false;
@@ -382,6 +385,19 @@
     showQuestionFeedback(isCorrect, item);
   }
 
+  function matchesSpelling(typed, target) {
+    const t = typed.trim().toLowerCase();
+    const w = target.trim().toLowerCase();
+    if (t === w) return true;
+    // Support optional parenthesized endings such as backward(s) / forward(s)
+    if (w.includes('(') && w.includes(')')) {
+      const withoutParen = w.replace(/\([^)]*\)/g, '');
+      const withInner = w.replace(/[()]/g, '');
+      if (t === withoutParen || t === withInner) return true;
+    }
+    return false;
+  }
+
   function submitSpellingAnswer(rawInput) {
     const q = state.quiz;
     if (!q || q.answered) return;
@@ -390,7 +406,7 @@
     const typed = rawInput.trim();
     if (!typed) return;
 
-    const isCorrect = typed.toLowerCase() === item.word.toLowerCase();
+    const isCorrect = matchesSpelling(typed, item.word);
     q.answered = true;
     if (isCorrect) q.correctCount++;
 
@@ -419,8 +435,12 @@
     $('feedback-title').textContent = isCorrect
       ? `答對了！ ${item.word} (${item.pos}) — ${item.zh}`
       : `答錯了，正確答案是：${item.word} (${item.pos}) — ${item.zh}`;
-    $('feedback-example').textContent = item.example;
-    $('feedback-example-zh').textContent = item.exampleZh;
+    const exEl = $('feedback-example');
+    const exZhEl = $('feedback-example-zh');
+    exEl.textContent = item.example || '';
+    exEl.hidden = !item.example;
+    exZhEl.textContent = item.exampleZh || '';
+    exZhEl.hidden = !item.exampleZh;
 
     const isLast = q.currentIndex >= q.questions.length - 1;
     const nextBtn = $('next-question-btn');
@@ -648,8 +668,10 @@
       ? words.filter((w) => w.word.toLowerCase().includes(q) || w.zh.toLowerCase().includes(q))
       : words;
 
+    const shown = filtered.slice(0, state.bankLimit);
+
     $('bank-meta-bar').innerHTML = `
-      <span>顯示 ${filtered.length} / ${words.length} 個單字${customCount ? `（含 ${customCount} 個自訂單字）` : ''}</span>
+      <span>顯示 ${shown.length} / ${filtered.length} 個符合單字（本分類共 ${words.length} 字${customCount ? `，含 ${customCount} 個自訂單字` : ''}）</span>
     `;
 
     const grid = $('bank-grid');
@@ -658,7 +680,7 @@
       return;
     }
 
-    grid.innerHTML = filtered
+    const cardsHtml = shown
       .map(
         (item) => `
         <article class="word-card">
@@ -675,11 +697,26 @@
             </div>
           </div>
           <div class="word-card-zh">${escapeHTML(item.zh)}</div>
-          <p class="word-card-example">${escapeHTML(item.example)}<br /><span style="color:var(--ink-muted);">${escapeHTML(item.exampleZh)}</span></p>
+          ${
+            item.example
+              ? `<p class="word-card-example">${escapeHTML(item.example)}${item.exampleZh ? `<br /><span style="color:var(--ink-muted);">${escapeHTML(item.exampleZh)}</span>` : ''}</p>`
+              : ''
+          }
         </article>
       `
       )
       .join('');
+
+    const remaining = filtered.length - shown.length;
+    const moreHtml =
+      remaining > 0
+        ? `<div style="grid-column:1/-1;display:flex;justify-content:center;gap:10px;padding-top:10px;flex-wrap:wrap;">
+             <button type="button" class="btn btn-secondary btn-sm" data-bank-more="next">顯示更多（還有 ${remaining} 字）</button>
+             <button type="button" class="btn btn-ghost btn-sm" data-bank-more="all">全部顯示</button>
+           </div>`
+        : '';
+
+    grid.innerHTML = cardsHtml + moreHtml;
   }
 
   function openBatchModal() {
@@ -973,15 +1010,23 @@
       const btn = e.target.closest('[data-bank-cat]');
       if (!btn) return;
       state.bankCategory = btn.dataset.bankCat;
+      state.bankLimit = 80;
       renderWordBank();
     });
 
     $('bank-search-input').addEventListener('input', (e) => {
       state.bankQuery = e.target.value;
+      state.bankLimit = 80;
       renderWordBank();
     });
 
     $('bank-grid').addEventListener('click', (e) => {
+      const moreBtn = e.target.closest('[data-bank-more]');
+      if (moreBtn) {
+        state.bankLimit = moreBtn.dataset.bankMore === 'all' ? Infinity : state.bankLimit + 120;
+        renderWordBank();
+        return;
+      }
       const delBtn = e.target.closest('[data-del-custom]');
       if (!delBtn) return;
       const word = delBtn.dataset.delCustom;

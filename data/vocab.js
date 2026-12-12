@@ -41,8 +41,8 @@ window.VOCAB_CATEGORIES = [
     id: 'ielts',
     label: '雅思',
     enLabel: 'IELTS',
-    level: 'Band 7.0–8.5',
-    description: 'IELTS 學術組高分字彙，精準對應聽說讀寫考點',
+    level: 'Band 6.5–8.5',
+    description: 'IELTS 學術與聽說讀寫高頻常考核心字彙（約 4,000 字）',
     accent: '#A33D48'
   }
 ];

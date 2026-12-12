@@ -127,9 +127,13 @@
   // ============================================================
 
   function renderCategories() {
+    const hintEl = $('total-vocab-hint');
+    if (hintEl) {
+      hintEl.textContent = `共五大程度・${window.QuizStorage.getTotalVocabCount()} 個精選與自訂單字`;
+    }
     const grid = $('category-grid');
     grid.innerHTML = window.VOCAB_CATEGORIES.map((cat) => {
-      const wordCount = (window.VOCAB_BANK[cat.id] || []).length;
+      const wordCount = window.QuizStorage.getMergedVocab(cat.id).length;
       const selected = cat.id === state.selectedCategory;
       return `
         <button
@@ -192,7 +196,7 @@
     window.QuizStorage.setLastUserName(learnerName);
 
     const catInfo = getCategoryInfo(state.selectedCategory);
-    const pool = window.VOCAB_BANK[state.selectedCategory] || [];
+    const pool = window.QuizStorage.getMergedVocab(state.selectedCategory);
     const sourceWords = customWords && customWords.length ? shuffle(customWords) : shuffle(pool).slice(0, Math.min(state.selectedCount, pool.length));
 
     const questions = sourceWords.map((item) => {
@@ -628,19 +632,25 @@
 
   function renderWordBank() {
     const tabsEl = $('bank-category-tabs');
-    tabsEl.innerHTML = window.VOCAB_CATEGORIES.map(
-      (cat) => `
+    tabsEl.innerHTML = window.VOCAB_CATEGORIES.map((cat) => {
+      const count = window.QuizStorage.getMergedVocab(cat.id).length;
+      return `
       <button type="button" class="segment-btn ${cat.id === state.bankCategory ? 'is-selected' : ''}" data-bank-cat="${cat.id}">
-        ${escapeHTML(cat.label)}
+        ${escapeHTML(cat.label)} (${count})
       </button>
-    `
-    ).join('');
+    `;
+    }).join('');
 
-    const words = window.VOCAB_BANK[state.bankCategory] || [];
+    const words = window.QuizStorage.getMergedVocab(state.bankCategory);
+    const customCount = words.filter((w) => w.isCustom).length;
     const q = state.bankQuery.trim().toLowerCase();
     const filtered = q
       ? words.filter((w) => w.word.toLowerCase().includes(q) || w.zh.toLowerCase().includes(q))
       : words;
+
+    $('bank-meta-bar').innerHTML = `
+      <span>顯示 ${filtered.length} / ${words.length} 個單字${customCount ? `（含 ${customCount} 個自訂單字）` : ''}</span>
+    `;
 
     const grid = $('bank-grid');
     if (!filtered.length) {
@@ -656,9 +666,13 @@
             <div class="word-card-title">
               <strong>${escapeHTML(item.word)}</strong>
               <span class="pos-tag">${escapeHTML(item.pos)}</span>
-              <span class="phonetic-text">${escapeHTML(item.phonetic)}</span>
+              ${item.phonetic ? `<span class="phonetic-text">${escapeHTML(item.phonetic)}</span>` : ''}
+              ${item.isCustom ? '<span class="custom-badge">自訂</span>' : ''}
             </div>
-            <button type="button" class="speak-btn" data-speak="${escapeHTML(item.word)}">🔊 發音</button>
+            <div class="word-card-actions">
+              <button type="button" class="speak-btn" data-speak="${escapeHTML(item.word)}">🔊 發音</button>
+              ${item.isCustom ? `<button type="button" class="btn btn-danger-ghost" style="padding:3px 7px;font-size:0.78rem;" data-del-custom="${escapeHTML(item.word)}">刪除</button>` : ''}
+            </div>
           </div>
           <div class="word-card-zh">${escapeHTML(item.zh)}</div>
           <p class="word-card-example">${escapeHTML(item.example)}<br /><span style="color:var(--ink-muted);">${escapeHTML(item.exampleZh)}</span></p>
@@ -666,6 +680,42 @@
       `
       )
       .join('');
+  }
+
+  function openBatchModal() {
+    $('batch-category-select').value = state.bankCategory;
+    updateBatchModalState();
+    $('batch-vocab-modal').classList.add('is-open');
+    setTimeout(() => $('batch-textarea').focus(), 40);
+  }
+
+  function closeBatchModal() {
+    $('batch-vocab-modal').classList.remove('is-open');
+  }
+
+  function updateBatchModalState() {
+    const catId = $('batch-category-select').value;
+    const customMap = window.QuizStorage.loadCustomVocab();
+    const hasCustom = Array.isArray(customMap[catId]) && customMap[catId].length > 0;
+    $('copy-custom-js-btn').hidden = !hasCustom;
+    updateBatchPreview();
+  }
+
+  function updateBatchPreview() {
+    const raw = $('batch-textarea').value;
+    const previewEl = $('batch-preview-count');
+    if (!raw.trim()) {
+      previewEl.textContent = '尚未輸入內容';
+      return;
+    }
+    try {
+      const { items, invalid } = window.QuizStorage.parseBatchVocabText(raw);
+      previewEl.textContent = invalid
+        ? `偵測到 ${items.length} 筆有效單字（${invalid} 行格式不符將略過）`
+        : `偵測到 ${items.length} 筆可匯入單字`;
+    } catch {
+      previewEl.textContent = 'JSON 格式錯誤，請檢查語法';
+    }
   }
 
   // ============================================================
@@ -794,7 +844,7 @@
       const wrongSet = new Set(
         (state.lastRecord.details || []).filter((d) => !d.isCorrect).map((d) => d.word)
       );
-      const pool = window.VOCAB_BANK[state.lastRecord.category] || [];
+      const pool = window.QuizStorage.getMergedVocab(state.lastRecord.category);
       const wrongWords = pool.filter((w) => wrongSet.has(w.word));
       if (wrongWords.length) {
         state.selectedCategory = state.lastRecord.category;
@@ -902,16 +952,23 @@
       }
     });
 
-    // Modal close
+    // Modal close (detail + batch vocab)
     $('close-modal-btn').addEventListener('click', closeDetailModal);
     $('detail-modal').addEventListener('click', (e) => {
       if (e.target === $('detail-modal')) closeDetailModal();
     });
+    $('close-batch-modal-btn').addEventListener('click', closeBatchModal);
+    $('batch-vocab-modal').addEventListener('click', (e) => {
+      if (e.target === $('batch-vocab-modal')) closeBatchModal();
+    });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeDetailModal();
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeBatchModal();
+      }
     });
 
-    // Word bank browser
+    // Word bank browser & Batch Add Vocabulary
     $('bank-category-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-bank-cat]');
       if (!btn) return;
@@ -922,6 +979,81 @@
     $('bank-search-input').addEventListener('input', (e) => {
       state.bankQuery = e.target.value;
       renderWordBank();
+    });
+
+    $('bank-grid').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-del-custom]');
+      if (!delBtn) return;
+      const word = delBtn.dataset.delCustom;
+      if (confirm(`確定要刪除自訂單字「${word}」嗎？`)) {
+        window.QuizStorage.deleteCustomWord(state.bankCategory, word);
+        renderCategories();
+        renderWordBank();
+        showToast(`已刪除自訂單字「${word}」`);
+      }
+    });
+
+    $('open-batch-modal-btn').addEventListener('click', openBatchModal);
+
+    $('download-vocab-template-btn').addEventListener('click', () => {
+      const csv = window.QuizStorage.exportVocabTemplateCSV();
+      downloadFile('vocab-import-template.csv', csv, 'text/csv;charset=utf-8');
+      showToast('已下載單字匯入範本 CSV');
+    });
+
+    $('batch-category-select').addEventListener('change', updateBatchModalState);
+    $('batch-textarea').addEventListener('input', updateBatchPreview);
+
+    $('batch-file-btn').addEventListener('click', () => $('batch-file-input').click());
+    $('batch-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        $('batch-textarea').value = String(reader.result || '');
+        updateBatchPreview();
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    $('batch-submit-btn').addEventListener('click', () => {
+      const raw = $('batch-textarea').value;
+      const catId = $('batch-category-select').value;
+      try {
+        const { items, invalid } = window.QuizStorage.parseBatchVocabText(raw);
+        if (!items.length) {
+          showToast('沒有偵測到有效單字，請確認每行至少有「單字,中文解釋」');
+          return;
+        }
+        const { added, skipped } = window.QuizStorage.addBatchVocab(catId, items);
+        state.bankCategory = catId;
+        renderCategories();
+        renderWordBank();
+        $('batch-textarea').value = '';
+        updateBatchModalState();
+        closeBatchModal();
+        const extra = skipped ? `（略過 ${skipped} 筆重複${invalid ? `、${invalid} 行格式不符` : ''}）` : '';
+        showToast(`已加入 ${added} 個單字至「${getCategoryInfo(catId).label}」${extra}`);
+      } catch (err) {
+        showToast(err.message || '解析失敗，請確認格式');
+      }
+    });
+
+    $('copy-custom-js-btn').addEventListener('click', async () => {
+      const catId = $('batch-category-select').value;
+      const snippet = window.QuizStorage.exportCustomVocabAsJS(catId);
+      if (!snippet) {
+        showToast('此分類目前沒有自訂單字');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(snippet);
+        showToast('已複製為 vocab.js 格式，可直接貼入 GitHub 永久保存');
+      } catch {
+        downloadFile(`custom-${catId}-vocab.txt`, snippet, 'text/plain;charset=utf-8');
+        showToast('已下載 vocab.js 格式文字檔');
+      }
     });
   }
 

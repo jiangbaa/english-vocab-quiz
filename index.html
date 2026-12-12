@@ -76,7 +76,7 @@
         <div class="panel">
           <div class="section-label">
             <h2>2. 選擇詞彙分類</h2>
-            <span class="section-hint">共五大程度・200 個精選核心單字</span>
+            <span class="section-hint" id="total-vocab-hint">共五大程度・500 個精選核心單字</span>
           </div>
           <div class="category-grid" id="category-grid" role="radiogroup" aria-label="單字程度分類"></div>
         </div>
@@ -324,21 +324,26 @@
          ========================================== -->
     <section id="view-bank" class="view" aria-labelledby="bank-heading">
       <div class="page-intro">
-        <h1 id="bank-heading">分級單字庫預習</h1>
-        <p>瀏覽五大分類的完整單字、音標與例句，並可點擊發音按鈕先預習再進行測驗。</p>
+        <h1 id="bank-heading">分級單字庫預習與批次擴充</h1>
+        <p>瀏覽五大分類的完整單字、音標與生活例句，並可一鍵「批次新增單字」（支援貼上文字、Excel/CSV 匯入或 JSON）。</p>
       </div>
 
       <div class="panel">
         <div class="bank-controls">
           <div class="segmented-group" id="bank-category-tabs"></div>
-          <input
-            type="search"
-            id="bank-search-input"
-            class="text-input"
-            placeholder="搜尋英文單字或中文解釋..."
-            style="max-width:280px;padding:9px 12px;font-size:0.92rem;"
-          />
+          <div class="bank-toolbar-right">
+            <input
+              type="search"
+              id="bank-search-input"
+              class="text-input"
+              placeholder="搜尋英文單字或中文解釋..."
+              style="max-width:240px;padding:8px 12px;font-size:0.9rem;"
+            />
+            <button type="button" class="btn btn-primary btn-sm" id="open-batch-modal-btn">＋ 批次新增單字</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="download-vocab-template-btn">下載範本 CSV</button>
+          </div>
         </div>
+        <div class="bank-meta-bar" id="bank-meta-bar"></div>
         <div class="bank-grid" id="bank-grid"></div>
       </div>
     </section>
@@ -355,10 +360,67 @@
     </div>
   </div>
 
+  <!-- Batch Add Vocabulary Modal -->
+  <div class="modal-backdrop" id="batch-vocab-modal" role="dialog" aria-modal="true" aria-labelledby="batch-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="batch-modal-title">批次新增單字</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-batch-modal-btn" aria-label="關閉">關閉 ✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="batch-form">
+          <div class="batch-row">
+            <div class="field-group" style="flex:1;">
+              <label for="batch-category-select">匯入目標分類</label>
+              <select id="batch-category-select" class="select-input">
+                <option value="elementary">國小</option>
+                <option value="junior">國中</option>
+                <option value="senior">高中</option>
+                <option value="university">大學</option>
+                <option value="ielts">雅思</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>從檔案匯入（CSV / TXT / JSON）</label>
+              <button type="button" class="btn btn-secondary btn-sm" id="batch-file-btn" style="height:41px;">選擇檔案匯入</button>
+              <input type="file" id="batch-file-input" accept=".csv,.txt,.json,text/csv,text/plain,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="batch-guide">
+            <strong>支援兩種快速格式（可直接從 Excel / Google 試算表複製貼上）：</strong>
+            <ul>
+              <li>最簡 2 欄：<code>單字,中文解釋</code>（例如 <code>takeout,外帶餐點</code>）</li>
+              <li>完整 6 欄：<code>單字,詞性,音標,中文解釋,英文例句,中文例句</code></li>
+            </ul>
+          </div>
+
+          <div class="field-group">
+            <label for="batch-textarea">貼上單字清單（每行一筆，或 JSON 陣列）</label>
+            <textarea
+              id="batch-textarea"
+              class="batch-textarea"
+              rows="7"
+              placeholder="takeout,外帶餐點&#10;recharge,v.,/ˌriːˈtʃɑːrdʒ/,充電；恢復精力,I need a quiet weekend to recharge.,我需要一個安靜的週末充電。"
+            ></textarea>
+          </div>
+
+          <div class="batch-footer">
+            <span class="batch-preview-count" id="batch-preview-count">尚未輸入內容</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="copy-custom-js-btn" hidden>複製自訂字為 vocab.js</button>
+              <button type="button" class="btn btn-primary btn-sm" id="batch-submit-btn">確認批次加入</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer class="site-footer">
-    LexiTrack 英文單詞測驗系統 ・ 測驗紀錄保存於本機瀏覽器，支援 CSV 報表與 JSON 備份匯出
+    LexiTrack 英文單詞測驗系統 ・ 測驗紀錄與自訂單字保存於本機瀏覽器，支援 CSV 報表與 JSON 備份匯出
   </footer>
 
   <script src="data/vocab.js"></script>

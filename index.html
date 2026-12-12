@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiTrack 英文單詞測驗系統｜國小・國中・高中・大學・雅思</title>
+  <meta name="description" content="專為台灣英語學習者設計的英文單詞測驗系統，涵蓋國小、國中、高中、大學與雅思五大分級詞庫，支援姓名記錄、測驗日期與歷史成績查詢。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23146662'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Georgia,serif' font-weight='700' font-size='36'%3EL%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#setup" id="brand-home-link">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span class="brand-text">
+          <span class="brand-title">LexiTrack 英文單詞測驗</span>
+          <span class="brand-sub">國小・國中・高中・大學・雅思</span>
+        </span>
+      </a>
+
+      <nav class="nav-tabs" aria-label="主要導覽">
+        <button type="button" class="nav-tab is-active" data-nav="setup" id="nav-setup">
+          開始測驗
+        </button>
+        <button type="button" class="nav-tab" data-nav="history" id="nav-history">
+          測驗紀錄
+          <span class="tab-badge" id="history-count-badge">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-nav="bank" id="nav-bank">
+          單字庫
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ==========================================
+         VIEW 1: SETUP (姓名 + 分類 + 測驗設定)
+         ========================================== -->
+    <section id="view-setup" class="view is-active" aria-labelledby="setup-heading">
+      <div class="page-intro">
+        <h1 id="setup-heading">英文單詞測驗系統</h1>
+        <p>輸入你的名字、選擇對應程度分類即可開始測驗。系統會自動記錄每次測驗日期、分數與作答明細，方便日後查詢與錯題複習。</p>
+      </div>
+
+      <div class="setup-grid">
+        <div class="panel">
+          <div class="section-label">
+            <h2>1. 應試者姓名</h2>
+            <span class="section-hint">將與測驗日期、成績一同保存</span>
+          </div>
+
+          <div class="name-field-row">
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="learner-name-input"
+                class="text-input"
+                placeholder="請輸入你的名字（例如：王小明、Emily）"
+                maxlength="32"
+                autocomplete="name"
+              />
+            </div>
+            <p class="field-error" id="name-error" role="alert"></p>
+            <div class="recent-names" id="recent-names-container" hidden>
+              <span class="recent-label">快速選取：</span>
+              <div id="recent-names-list" class="recent-names"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-label">
+            <h2>2. 選擇詞彙分類</h2>
+            <span class="section-hint">共五大程度・200 個精選核心單字</span>
+          </div>
+          <div class="category-grid" id="category-grid" role="radiogroup" aria-label="單字程度分類"></div>
+        </div>
+
+        <div class="panel">
+          <div class="options-row">
+            <div>
+              <div class="section-label">
+                <h2>3. 測驗模式</h2>
+              </div>
+              <div class="segmented-group" id="mode-selector" role="radiogroup" aria-label="測驗模式">
+                <button type="button" class="segment-btn is-selected" data-mode="en2zh">英翻中選擇</button>
+                <button type="button" class="segment-btn" data-mode="zh2en">中翻英選擇</button>
+                <button type="button" class="segment-btn" data-mode="spelling">拼字測驗</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-label">
+                <h2>4. 測驗題數</h2>
+              </div>
+              <div class="segmented-group" id="count-selector" role="radiogroup" aria-label="測驗題數">
+                <button type="button" class="segment-btn" data-count="5">5 題</button>
+                <button type="button" class="segment-btn is-selected" data-count="10">10 題</button>
+                <button type="button" class="segment-btn" data-count="15">15 題</button>
+                <button type="button" class="segment-btn" data-count="20">20 題</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="start-bar">
+            <div class="start-summary" id="start-summary"></div>
+            <button type="button" class="btn btn-primary" id="start-quiz-btn">
+              開始測驗 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 2: ACTIVE QUIZ
+         ========================================== -->
+    <section id="view-quiz" class="view" aria-label="測驗進行中">
+      <div class="quiz-shell">
+        <div class="quiz-topbar">
+          <div class="quiz-meta">
+            <span class="meta-tag" id="quiz-user-tag"></span>
+            <span class="meta-tag" id="quiz-cat-tag"></span>
+            <span class="meta-tag" id="quiz-mode-tag"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="quiz-timer" id="quiz-timer">00:00</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="quit-quiz-btn">放棄測驗</button>
+          </div>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="quiz-progress-bar">
+          <div class="progress-fill" id="quiz-progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <div class="panel question-card">
+          <div class="question-header">
+            <span class="question-counter" id="question-counter">第 1 / 10 題</span>
+            <span id="live-score-text">目前答對：0 題</span>
+          </div>
+
+          <div class="prompt-block">
+            <h2 class="prompt-word" id="prompt-word"></h2>
+            <div class="prompt-meta" id="prompt-meta"></div>
+          </div>
+
+          <div class="choices-grid" id="choices-grid"></div>
+
+          <form class="spelling-form" id="spelling-form" hidden>
+            <div class="spelling-hint" id="spelling-hint"></div>
+            <div class="spelling-row">
+              <input
+                type="text"
+                id="spelling-input"
+                class="text-input spelling-input"
+                placeholder="請輸入英文單字"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-primary" id="spelling-submit-btn">確認送出</button>
+            </div>
+          </form>
+
+          <div class="feedback-box" id="feedback-box" aria-live="polite">
+            <p class="feedback-title" id="feedback-title"></p>
+            <p class="feedback-example" id="feedback-example"></p>
+            <p class="feedback-example-zh" id="feedback-example-zh"></p>
+          </div>
+
+          <div class="quiz-footer">
+            <span class="shortcut-tip" id="shortcut-tip">快捷鍵：按 1–4 選擇，Enter 進入下一題</span>
+            <button type="button" class="btn btn-primary" id="next-question-btn" hidden>
+              下一題 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 3: QUIZ RESULT SUMMARY
+         ========================================== -->
+    <section id="view-result" class="view" aria-label="測驗結果">
+      <div class="quiz-shell">
+        <div class="panel">
+          <div class="result-hero">
+            <div class="score-circle" id="result-score-circle">
+              <span class="score-num" id="result-score-num">0</span>
+              <span class="score-unit">分</span>
+            </div>
+
+            <div class="result-headline">
+              <h2 id="result-title">測驗完成！</h2>
+              <div class="result-meta-list" id="result-meta-list"></div>
+              <div class="result-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="retry-same-btn">再測一次</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="retry-wrong-btn" hidden>只重測錯題</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="goto-history-btn">查看所有歷史紀錄</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="back-setup-btn">回設定頁</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="review-toolbar">
+            <h3 style="margin:0;font-size:1rem;">本次作答明細</h3>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;color:var(--ink-secondary);cursor:pointer;">
+              <input type="checkbox" id="filter-wrong-only" />
+              只顯示錯題
+            </label>
+          </div>
+          <div class="review-list" id="result-review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 4: HISTORY LOOKUP (日期、姓名、分類查詢)
+         ========================================== -->
+    <section id="view-history" class="view" aria-labelledby="history-heading">
+      <div class="page-intro">
+        <h1 id="history-heading">歷史測驗紀錄查詢</h1>
+        <p>可依姓名、程度分類或測驗日期區間篩選過去的測驗成績，點擊「明細」檢視當時每一題的答對與錯題紀錄。</p>
+      </div>
+
+      <div class="panel">
+        <div class="filter-grid">
+          <div class="field-group">
+            <label for="filter-name">姓名關鍵字</label>
+            <input type="text" id="filter-name" class="text-input" placeholder="搜尋應試者姓名..." style="padding:10px 12px;font-size:0.92rem;" />
+          </div>
+
+          <div class="field-group">
+            <label for="filter-category">程度分類</label>
+            <select id="filter-category" class="select-input">
+              <option value="all">全部分類</option>
+              <option value="elementary">國小</option>
+              <option value="junior">國中</option>
+              <option value="senior">高中</option>
+              <option value="university">大學</option>
+              <option value="ielts">雅思</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="filter-date-from">起始日期</label>
+            <input type="date" id="filter-date-from" class="date-input" />
+          </div>
+
+          <div class="field-group">
+            <label for="filter-date-to">結束日期</label>
+            <input type="date" id="filter-date-to" class="date-input" />
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="reset-filters-btn" style="height:42px;">
+            重設條件
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-strip" id="history-stats-strip">
+        <div class="stat-tile">
+          <div class="stat-label">符合紀錄筆數</div>
+          <div class="stat-value" id="stat-sessions">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">平均分數</div>
+          <div class="stat-value" id="stat-avg">—</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">最高分數</div>
+          <div class="stat-value" id="stat-best">—</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-label">累計作答題數</div>
+          <div class="stat-value" id="stat-questions">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="history-toolbar">
+          <h2 style="margin:0;font-size:1rem;">測驗紀錄列表</h2>
+          <div class="history-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="export-csv-btn">匯出 CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="export-json-btn">備份 JSON</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="import-json-btn">匯入備份</button>
+            <input type="file" id="import-json-input" accept="application/json" hidden />
+            <button type="button" class="btn btn-danger-ghost" id="clear-history-btn">清空全部</button>
+          </div>
+        </div>
+
+        <div class="table-scroll" id="history-table-wrap">
+          <table class="history-table" aria-label="歷史測驗紀錄表格">
+            <thead>
+              <tr>
+                <th>測驗日期</th>
+                <th>姓名</th>
+                <th>分類</th>
+                <th>模式</th>
+                <th>成績</th>
+                <th>答對 / 題數</th>
+                <th>耗時</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" id="history-empty" hidden>
+          <p>目前沒有符合條件的測驗紀錄。</p>
+          <button type="button" class="btn btn-primary btn-sm" id="empty-start-btn">立即進行一次測驗</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 5: WORD BANK BROWSER
+         ========================================== -->
+    <section id="view-bank" class="view" aria-labelledby="bank-heading">
+      <div class="page-intro">
+        <h1 id="bank-heading">分級單字庫預習</h1>
+        <p>瀏覽五大分類的完整單字、音標與例句，並可點擊發音按鈕先預習再進行測驗。</p>
+      </div>
+
+      <div class="panel">
+        <div class="bank-controls">
+          <div class="segmented-group" id="bank-category-tabs"></div>
+          <input
+            type="search"
+            id="bank-search-input"
+            class="text-input"
+            placeholder="搜尋英文單字或中文解釋..."
+            style="max-width:280px;padding:9px 12px;font-size:0.92rem;"
+          />
+        </div>
+        <div class="bank-grid" id="bank-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- History Detail Modal -->
+  <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="detail-modal-title">測驗作答明細</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="close-modal-btn" aria-label="關閉">關閉 ✕</button>
+      </div>
+      <div class="modal-body" id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    LexiTrack 英文單詞測驗系統 ・ 測驗紀錄保存於本機瀏覽器，支援 CSV 報表與 JSON 備份匯出
+  </footer>
+
+  <script src="data/vocab.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

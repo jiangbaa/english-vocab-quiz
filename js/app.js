@@ -78,7 +78,8 @@
     }
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(word);
+      const spoken = String(word || '').split('/')[0].replace(/\([^)]*\)/g, '').trim();
+      const utter = new SpeechSynthesisUtterance(spoken || word);
       utter.lang = 'en-US';
       utter.rate = 0.92;
       window.speechSynthesis.speak(utter);
@@ -389,11 +390,15 @@
     const t = typed.trim().toLowerCase();
     const w = target.trim().toLowerCase();
     if (t === w) return true;
-    // Support optional parenthesized endings such as backward(s) / forward(s)
-    if (w.includes('(') && w.includes(')')) {
-      const withoutParen = w.replace(/\([^)]*\)/g, '');
-      const withInner = w.replace(/[()]/g, '');
-      if (t === withoutParen || t === withInner) return true;
+    // Support slash-separated variants (e.g., airplane/plane, bicycle/bike) and parenthesized endings (e.g., backward(s))
+    const variants = w.split('/').map((s) => s.trim()).filter(Boolean);
+    for (const v of variants) {
+      if (t === v) return true;
+      if (v.includes('(') && v.includes(')')) {
+        const withoutParen = v.replace(/\([^)]*\)/g, '').trim();
+        const withInner = v.replace(/[()]/g, '').trim();
+        if (t === withoutParen || t === withInner) return true;
+      }
     }
     return false;
   }

@@ -34,7 +34,7 @@ window.VOCAB_CATEGORIES = [
     label: '大學',
     enLabel: 'University',
     level: 'CEFR B2–C1',
-    description: '大學學術閱讀、職場與進階檢定必備字彙',
+    description: '大學學術職場字彙＋大考中心 Level 1–6 含 KK 音標完整字表',
     accent: '#5B4B8A'
   },
   {
